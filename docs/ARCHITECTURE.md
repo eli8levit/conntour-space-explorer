@@ -5,13 +5,17 @@ For short interview answers, see [QA.md](QA.md).
 
 ## 1. Overview
 
+> This document describes the full version, which runs with Docker Compose. The public demo on
+> `homework.nightcoding.dev` is lighter: one Cloudflare Worker (`deploy/worker`) with the same
+> frontend and API, but search matches words only. See `deploy/README.md`.
+
 Space Explorer is a small web app over 100 NASA images. The browser runs a React single-page
 app. nginx serves the static files and forwards `/api/*` to a FastAPI backend. The backend
 keeps the images, the search history and a vector for each image in one Postgres database
 with the pgvector extension. A small text-embedding model (all-MiniLM-L6-v2, ONNX, about
 90 MB) runs inside the backend process, so search needs no external service. In production,
-a Cloudflare Worker gives HTTPS on `homework.nightcoding.dev` and forwards every request to
-the VM that runs the same Docker Compose stack.
+a Cloudflare Worker gives HTTPS and forwards every request to the VM that runs the same Docker
+Compose stack.
 
 ```mermaid
 flowchart LR
@@ -522,7 +526,7 @@ Code: `frontend/src/scene/`. Entry: `frontend/src/pages/ScenePage.tsx`.
 | `docker-compose.yml` | db (`pgvector/pgvector:pg16`, host port 5433), backend (5001, code bind-mounted, `--reload`), frontend (nginx, 3001 → 80). The frontend waits for a healthy backend. |
 | `docker-compose.dev.yml` | The same db and backend (own volume `postgres_data_dev`), and the Vite dev server with hot reload on 3001 (`frontend/Dockerfile.dev`). |
 | `docker-compose.prod.yml` | No host ports for db and backend. Password from `.env` (required). `restart: unless-stopped`. No bind mount and no `--reload`. nginx on port 80. |
-| `deploy/worker/` | The Cloudflare Worker: HTTPS on `homework.nightcoding.dev`, forwards every request to `ORIGIN`, and limits `POST /api/searches` and `DELETE /api/searches/*` to 10 per minute per IP. |
+| `deploy/worker/` | The public demo on `homework.nightcoding.dev`: the built frontend, the same `/api` with keyword search only, and the history in a Durable Object. Limits `POST /api/searches` and `DELETE /api/searches/*` to 10 per minute per IP. |
 
 - **Baked model.** `backend/Dockerfile` downloads the model at build time into `/models`
   (`FASTEMBED_CACHE_PATH`) and then sets `HF_HUB_OFFLINE=1`. Startup needs no network and cannot

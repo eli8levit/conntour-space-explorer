@@ -6,6 +6,7 @@ import { useResultView } from "../hooks/useResultView";
 import { parseId } from "../lib/ids";
 import { resultSummary } from "../lib/match";
 import { yearExtent } from "../lib/timeline";
+import { KEYWORD_ONLY } from "../lib/searchMode";
 
 /**
  * The fixed 64px bar over every page. Three slots: wordmark on the left, a
@@ -118,7 +119,7 @@ function SearchStatus({ id }: { id: number }) {
         <span className="hidden sm:inline">
           {" "}
           · {view.setAsideCount} images set aside
-          {view.search.data.engine === "keyword" && <span className="text-faint"> · keyword search only</span>}
+          {view.search.data.engine === "keyword" && !KEYWORD_ONLY && <span className="text-faint"> · keyword search only</span>}
         </span>
       </span>
     </p>

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ApiError, describeError } from "../api/client";
 import type { SearchEngine } from "../api/types";
 import { RUN_SEARCH_KEY, useRunSearch } from "../hooks/searches";
+import { KEYWORD_ONLY } from "../lib/searchMode";
 import { SearchIcon } from "./Icons";
 
 // Same limit as the backend (it returns 422 above it).
@@ -38,6 +39,7 @@ function useNarrow(): boolean {
 // storage can be off (private window), so every access is guarded.
 const MODE_KEY = "retrieval-mode";
 function savedMode(): SearchEngine {
+  if (KEYWORD_ONLY) return "keyword";
   try {
     return localStorage.getItem(MODE_KEY) === "keyword" ? "keyword" : "hybrid";
   } catch {
@@ -128,10 +130,12 @@ export function SearchDock({ variant, query = "", engine, children }: SearchDock
       )}
       {/* Phones: the toggle gets its own row, so it keeps its full labels and says what the mode does. */}
       {/* Joined to the box below and opaque: on A2 it sits over the result frames. */}
-      <div className="flex items-center justify-between gap-3 border-x border-t border-[#2E2E33] bg-[#0B0B0C] py-2 pl-4 pr-3 sm:hidden">
-        <span className="whitespace-nowrap text-[11px] text-muted">{MODES.find((option) => option.value === mode)!.note}</span>
-        <ModeToggle mode={mode} disabled={running} onChange={chooseMode} />
-      </div>
+      {!KEYWORD_ONLY && (
+        <div className="flex items-center justify-between gap-3 border-x border-t border-[#2E2E33] bg-[#0B0B0C] py-2 pl-4 pr-3 sm:hidden">
+          <span className="whitespace-nowrap text-[11px] text-muted">{MODES.find((option) => option.value === mode)!.note}</span>
+          <ModeToggle mode={mode} disabled={running} onChange={chooseMode} />
+        </div>
+      )}
       <form
         role="search"
         onSubmit={handleSubmit}
@@ -152,7 +156,7 @@ export function SearchDock({ variant, query = "", engine, children }: SearchDock
           onKeyDown={handleKeyDown}
           maxLength={MAX_QUERY_LENGTH}
           // A phone row is narrow (icon, input, ⏎ button), so it gets the short version.
-          placeholder={narrow ? "Search photos" : "Describe what you’re looking for"}
+          placeholder={narrow ? "Search photos" : KEYWORD_ONLY ? "Search titles, keywords and captions" : "Describe what you’re looking for"}
           autoComplete="off"
           enterKeyHint="search"
           // The box shows focus with its orange border, so the input needs no outline of its own.
@@ -161,9 +165,11 @@ export function SearchDock({ variant, query = "", engine, children }: SearchDock
             variant === "browse" ? "text-[15px] sm:text-[22px]" : "text-xl sm:text-2xl"
           }`}
         />
-        <div className="hidden sm:flex">
-          <ModeToggle mode={mode} disabled={running} onChange={chooseMode} />
-        </div>
+        {!KEYWORD_ONLY && (
+          <div className="hidden sm:flex">
+            <ModeToggle mode={mode} disabled={running} onChange={chooseMode} />
+          </div>
+        )}
         {variant === "browse" ? (
           <button
             type="submit"

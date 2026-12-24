@@ -3,6 +3,7 @@ import type { SearchEngine, SearchSummary } from "../api/types";
 import { formatTime } from "../lib/format";
 import { historyMeta } from "../lib/history";
 import { isStrong } from "../lib/match";
+import { KEYWORD_ONLY } from "../lib/searchMode";
 
 interface HistoryRowProps {
   search: SearchSummary;
@@ -38,7 +39,7 @@ export function HistoryRow({ search, current, archiveSize, onDelete, onSearchAga
             {formatTime(search.created_at)}
           </time>{" "}
           · <span className={empty ? "text-muted" : "text-soft"}>{historyMeta(search, archiveSize)}</span>
-          {search.engine === "keyword" && <span className="text-faint"> · keywords only</span>}
+          {search.engine === "keyword" && !KEYWORD_ONLY && <span className="text-faint"> · keywords only</span>}
         </p>
       </div>
 

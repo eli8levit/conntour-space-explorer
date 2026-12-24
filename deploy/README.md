@@ -1,41 +1,34 @@
 # Deploy to homework.nightcoding.dev
 
-## Live setup (Fly.io + Cloudflare Worker)
+## Live setup (one Cloudflare Worker)
 
-This is what runs today. Three Fly apps in `fra`, talking over Fly's private IPv6 network:
+This is what runs today: the Worker `homework` in `deploy/worker`. It needs no other server.
 
-| App | Config | What it is |
-|---|---|---|
-| `nightcoding-homework-db` | `deploy/fly/db.toml` | `pgvector/pgvector:pg16` with a 1 GB volume. No public address. |
-| `nightcoding-homework-api` | `backend/fly.toml` | The backend image; listens on `[::]:5001`, private only. 1 GB RAM (the model). |
-| `nightcoding-homework-web` | `frontend/fly.toml` | nginx with the built frontend, public at `nightcoding-homework-web.fly.dev`. |
+- **Pages:** the built frontend, served as static assets. `npm run build:keyword` leaves out the
+  Combined / Keywords toggle.
+- **API:** `src/index.ts` answers the same `/api` as the Python backend. The 100 images come from
+  `backend/data/*.json`, bundled into the Worker.
+- **Search:** `src/search.ts` matches words only. There is no embedding model and no LLM.
+- **History:** `src/history.ts`, one Durable Object with its own SQLite database, shared by all
+  visitors. It also limits searches and deletes to 10 per minute for each visitor.
 
-The Worker (`deploy/worker`, `ORIGIN = https://nightcoding-homework-web.fly.dev`) serves
-`homework.nightcoding.dev`. nginx answers 403 to any request without the Worker's `X-Origin-Secret`,
-and limits POST/DELETE to 10 per minute per visitor (`limit_req` on the `X-Client-IP` the Worker
-sends; the Workers rate-limit binding returned "allowed" for every request in testing, so the
-origin enforces the limit).
-
-Secrets (values in `~/.nightcoding-homework-secrets.env` on the deploying machine, mode 600):
-`POSTGRES_PASSWORD` (db), `DATABASE_URL` (api), `ORIGIN_SECRET` (web and the Worker).
+Run it locally on http://localhost:8787, or deploy it (type-check, tests and the frontend build run first):
 
 ```bash
-fly apps create nightcoding-homework-db   # and -api, -web
-fly volumes create pgdata --app nightcoding-homework-db --region fra --size 1
-fly secrets set --stage POSTGRES_PASSWORD=… --app nightcoding-homework-db
-fly secrets set --stage DATABASE_URL=postgresql+asyncpg://postgres:…@nightcoding-homework-db.internal:5432/space_explorer --app nightcoding-homework-api
-fly secrets set --stage ORIGIN_SECRET=… --app nightcoding-homework-web
-(cd deploy/fly && fly deploy --config db.toml --ha=false)
-(cd backend && fly deploy --ha=false)
-(cd frontend && fly deploy --ha=false)
-fly ips allocate-v4 --shared --app nightcoding-homework-web && fly ips allocate-v6 --app nightcoding-homework-web
-cd deploy/worker && printf %s "$ORIGIN_SECRET" | npx wrangler secret put ORIGIN_SECRET && npx wrangler deploy
+cd deploy/worker
+npm install
+npm run dev
+npm run deploy   # needs `npx wrangler login` once
 ```
 
-Update: run the matching `fly deploy` again. Delete: `fly apps destroy` for the three apps and
-`npx wrangler delete homework`.
+The first deploy creates the history database. Delete everything with `npx wrangler delete`.
 
-## Alternative: one VM with Docker Compose
+The full version, with meaning search, used to run on three Fly.io apps behind a forwarding Worker. That Worker and its runbook are in git: `git show e3d1ac2:deploy/README.md`.
+
+## Alternative: the full version on one VM with Docker Compose
+
+This brings back meaning search. Step C uses the forwarding Worker from before the move to Cloudflare:
+get it with `git checkout e3d1ac2 -- deploy/worker`. Deploying it replaces the live version above.
 
 Architecture: one Linux VM runs the Docker Compose stack (Postgres with pgvector, FastAPI, nginx).
 A Cloudflare Worker on `homework.nightcoding.dev` gives HTTPS and forwards all requests to the VM.

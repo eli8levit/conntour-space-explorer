@@ -1,12 +1,21 @@
 {
   "name": "homework-worker",
   "private": true,
+  "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "deploy": "npx wrangler deploy"
+    "test": "vitest run",
+    "build:frontend": "npm --prefix ../../frontend ci && npm --prefix ../../frontend run build:keyword",
+    "dev": "npm run build:frontend && wrangler dev",
+    "deploy": "npm run typecheck && npm test && npm run build:frontend && wrangler deploy"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20251001.0",
-    "typescript": "^5.6.0"
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "stemmer": "^2.0.1"
   }
 }

@@ -1,0 +1,8 @@
+# Response headers on Cloudflare (nginx.conf does the same for the Docker version).
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
