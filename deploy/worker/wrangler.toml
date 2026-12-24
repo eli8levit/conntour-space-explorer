@@ -1,30 +1,27 @@
-# homework.nightcoding.dev: a Worker that forwards every request to the Docker origin.
-# Same custom-domain shape as iss-now (spacetravel).
+# homework.nightcoding.dev: the whole app in one Worker, with keyword search only.
+# The built frontend is served as static assets; only /api/* runs the code in src/.
 #
-#   cd deploy/worker && npm install && volta run --node 22 npx wrangler deploy
+#   cd deploy/worker && npm install && npm run deploy
 name = "homework"
 compatibility_date = "2026-10-01"
 main = "src/index.ts"
 workers_dev = true
 
-[vars]
-# The origin: the nginx app on Fly.io (frontend/fly.toml). HTTPS end to end.
-# For a plain VM use its sslip.io name instead (Workers cannot fetch bare IPs),
-# for example "http://34-123-45-67.sslip.io:80".
-ORIGIN = "https://nightcoding-homework-web.fly.dev"
+[assets]
+directory = "../../frontend/dist"
+# React routes (/search/3, /scene) are not files: they get index.html.
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
-# ORIGIN_SECRET is a secret, not a var: `npx wrangler secret put ORIGIN_SECRET`
-# (the same value as the origin's ORIGIN_SECRET: a Fly secret, or the VM's .env).
+# The search history: one Durable Object with its own SQLite database.
+# The migration creates it on the first deploy.
+[[durable_objects.bindings]]
+name = "HISTORY"
+class_name = "History"
 
-# Per-IP limit for POST/DELETE on /api/searches (Workers Rate Limiting binding).
-# 10 requests per 60 seconds for each client IP. The code skips the check if the binding is missing.
-[[ratelimits]]
-name = "SEARCH_LIMITER"
-namespace_id = "1001"
-
-  [ratelimits.simple]
-  limit = 10
-  period = 60
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["History"]
 
 # A custom domain creates its own DNS record in the nightcoding.dev zone.
 [[routes]]

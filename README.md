@@ -232,8 +232,9 @@ docs/                 architecture, Q&A, search eval, demo script, design handof
 
 ## Deploy
 
-One VM runs `docker-compose.prod.yml`; a Cloudflare Worker on `homework.nightcoding.dev` gives HTTPS
-and the rate limit. Runbook: [deploy/README.md](deploy/README.md).
+The live demo is a lighter version on one Cloudflare Worker (`deploy/worker`): the same frontend and
+API, but search matches words only. For the full version with meaning search, use Docker Compose,
+locally or on one VM. Runbook: [deploy/README.md](deploy/README.md).
 
 ## Docs
 

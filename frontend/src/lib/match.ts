@@ -3,6 +3,7 @@
 import type { Source } from "../api/types";
 import { formatPercent } from "./format";
 import { queryTerms, queryWords } from "./highlight";
+import { KEYWORD_ONLY } from "./searchMode";
 
 /**
  * A result at or above this confidence is a "strong" match: orange badge,
@@ -26,7 +27,9 @@ const WORDS_WEIGHT = 20;
 /** The note under the ranking rail that explains the score (A2·10). */
 export const SCORING_NOTE = `Confidence blends meaning (${MEANING_WEIGHT}%) and matching words (${WORDS_WEIGHT}%). Hover a result for the breakdown.`;
 /** The rail's note for a search run with the "Keywords" toggle. */
-export const KEYWORD_SCORING_NOTE = "Keywords only: confidence is how well your words match the title, keywords and caption. Meaning is off.";
+export const KEYWORD_SCORING_NOTE = KEYWORD_ONLY
+  ? "Confidence is how well your words match the title, keywords and caption."
+  : "Keywords only: confidence is how well your words match the title, keywords and caption. Meaning is off.";
 
 export type Span = readonly [cols: number, rows: number];
 
@@ -129,6 +132,7 @@ const FIELD_PHRASE: Record<MatchField, string> = {
  *   - all words in one field: "Matched mars, rover in the title"
  *   - mixed fields:           "Matched mars in keywords, rover in the description"
  *   - no literal word:        "Similar in meaning · Meaning 82%"
+ *   - only another form:      "Matched another form of your words" ("launching" -> launch)
  *   - the ID rule changed it: "… · halved: “STS-135” is not in this image"
  * The last case is a pure semantic hit ("red planet" -> Mars). It is the
  * moment that shows the hybrid search working, so it is never left empty.
@@ -140,6 +144,8 @@ export function whyLine(matches: MatchedTerm[], semanticScore: number, idNote: s
 }
 
 function whyWords(matches: MatchedTerm[], semanticScore: number): string {
+  // No meaning score, so words did match: the backend's stemmer knows more forms than ours.
+  if (matches.length === 0 && semanticScore === 0) return "Matched another form of your words";
   if (matches.length === 0) return `Similar in meaning · Meaning ${formatPercent(semanticScore)}`;
 
   const fields = [...new Set(matches.map((match) => match.field))];
